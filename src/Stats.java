@@ -1,12 +1,8 @@
 public class Stats {
     private static final int FRAMES_PER_SECOND = 60;
-    private static final int RADIUS_FIRST = 60;
     int radius;
-    private static final int MOVE_AMOUNT = 8;
     int moveAmount;
-    private static final int DAMAGE_FIRST = 20;
     int damage;
-    private static final int PLAYER_MAX_HP = 100;
     int playerMaxHp;
     int playerUpgradedMaxHp;
     private static final int CHARGE_DRAINED_PER_FRAME = 20;
@@ -32,14 +28,19 @@ public class Stats {
     double auraSlowMultiplier;
     private static final double PUDDLE_SLOW_MULTIPLIER = 0.75;
     double puddleSlowMultiplier;
+    Hero berry = new Hero("Berry", 100, 8, 20, 60, 300);
+    Hero next = new Hero("Next", 120, 10, 50, 10, 30);
+    Hero current = berry;
+    // work on new character next time, make it accessible, make a menu between game menu and tutorial that lets you choose which character you want to play,
+    //  do some balancing, make upgrades unique to next as well
     public Stats() { reset(); }
 
     public void reset() {
-        radius = RADIUS_FIRST;
-        moveAmount = MOVE_AMOUNT;
-        damage = DAMAGE_FIRST;
-        playerMaxHp = PLAYER_MAX_HP;
-        playerUpgradedMaxHp = PLAYER_MAX_HP;
+        radius = current.RADIUS_FIRST();
+        moveAmount = current.MOVE_AMOUNT();
+        damage = current.DAMAGE_FIRST();
+        playerMaxHp = current.PLAYER_MAX_HP();
+        playerUpgradedMaxHp = current.PLAYER_MAX_HP();
         chargeDrainedPerFrame = CHARGE_DRAINED_PER_FRAME;
         superChargeNeeded = SUPER_CHARGE_NEEDED_START;
         hpHealed = HP_HEALED;
