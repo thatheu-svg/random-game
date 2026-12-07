@@ -24,8 +24,8 @@ A top-down survival game written in Java with Swing. The player moves around the
 - These image files will automatically be near the exe if you directly extract the zip, so don't fret too much
 - If you're just running the exe from the zip you don't need to install Java, it comes bundled with it. The Java requirement is only for running from source
 
-If an image is missing, the game still runs. The player and puddles fall back to drawn shapes, enemies draw without an icon, and the missing file's name is printed to the console.
-Edit: This is wrong at the moment. If the death animation fails, then the game will not keep running. This will be fixed soon, promise.
+If an image is missing, the game still runs. Everything has fallbacks.
+Edit: Currently, Next doesn't have a fallback, not fully accurate
 
 ## Controls
 
