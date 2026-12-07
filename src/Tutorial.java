@@ -1,6 +1,6 @@
 import java.awt.Graphics;
 
-@FunctionalInterface 
+@FunctionalInterface
 public interface Tutorial {
-    void draw(Graphics graphics, int PANEL_WIDTH, int PANEL_HEIGHT);
+    void draw(Graphics graphics, int panelWidth, int panelHeight);
 }

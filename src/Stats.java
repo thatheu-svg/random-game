@@ -5,10 +5,9 @@ public class Stats {
     int damage;
     int playerMaxHp;
     int playerUpgradedMaxHp;
-    private static final int CHARGE_DRAINED_PER_FRAME = 20;
     int chargeDrainedPerFrame;
-    private static final int SUPER_CHARGE_NEEDED_START = 1600;
-    int superChargeNeeded;
+    private static final int SUPER_CHARGE_MAX_START = 1600;
+    int superChargeMax;
     private static final int HP_HEALED = 10;
     int hpHealed;
     boolean aftershockActive;
@@ -28,11 +27,26 @@ public class Stats {
     double auraSlowMultiplier;
     private static final double PUDDLE_SLOW_MULTIPLIER = 0.75;
     double puddleSlowMultiplier;
-    Hero berry = new Hero("Berry", 100, 8, 20, 60, 300);
-    Hero next = new Hero("Next", 120, 10, 50, 10, 30);
-    Hero current = berry;
-    // work on new character next time, make it accessible, make a menu between game menu and tutorial that lets you choose which character you want to play,
-    //  do some balancing, make upgrades unique to next as well
+    static final double STARTING_BULLET_SPEED = 12;
+    double bulletSpeed;
+    int maxAge;
+    int framesPerHit;
+    static final int STARTING_BULLET_PIERCE = 5;
+    int bulletPierce;
+    int superChargedPerHit;
+
+    // More unique stats that aren't just changed by an upgrade or sm
+    static final int STARTING_DAMAGE_REDUCTION = 1;
+    double damageReduction;
+    int moveFastersBought;  
+    int biggerPuddlesBought;
+    Hero berry = new Hero("berry", 100, 8, 20, 60, 300, 30, 100, 20);
+    Hero next = new Hero("Next", 120, 10, 50, 30, 90, 20, 150, 25);
+    Hero current = next;
+
+    // private static final int HIT_GAIN_COOLDOWN = 20; // 60 frames or one second   // Just gonna leave this in here cuz I'm prob gonna use this soon
+    // private int hitGainCooldown = HIT_GAIN_COOLDOWN;
+
     public Stats() { reset(); }
 
     public void reset() {
@@ -41,8 +55,11 @@ public class Stats {
         damage = current.DAMAGE_FIRST();
         playerMaxHp = current.PLAYER_MAX_HP();
         playerUpgradedMaxHp = current.PLAYER_MAX_HP();
-        chargeDrainedPerFrame = CHARGE_DRAINED_PER_FRAME;
-        superChargeNeeded = SUPER_CHARGE_NEEDED_START;
+        maxAge = current.DURATION();
+        framesPerHit = current.FRAMES_PER_HIT();
+        chargeDrainedPerFrame = current.SUPER_DRAINED_PER_FRAME();
+        superChargedPerHit = current.SUPER_CHARGED_PER_HIT();
+        superChargeMax = SUPER_CHARGE_MAX_START;
         hpHealed = HP_HEALED;
         aftershockActive = false;
         thornsActive = false;
@@ -54,5 +71,10 @@ public class Stats {
         auraCooldownFrames = AURA_COOLDOWN_FRAMES;
         auraSlowMultiplier = AURA_SLOW_MULTIPLIER;
         puddleSlowMultiplier = PUDDLE_SLOW_MULTIPLIER;
+        bulletSpeed = STARTING_BULLET_SPEED;
+        bulletPierce = STARTING_BULLET_PIERCE;
+        damageReduction = STARTING_DAMAGE_REDUCTION;
+        moveFastersBought = 0;
+        biggerPuddlesBought = 0;
     }
 }

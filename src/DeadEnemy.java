@@ -5,13 +5,13 @@ import java.awt.image.BufferedImage;
 public class DeadEnemy {
     public static final int MAX_DURATION = 30;
 
-    private double x;
-    private double y;
-    private int size;
+    private final double x;
+    private final double y;
+    private final int size;
     int duration;
-    private BufferedImage deathAnimationOne;
-    private BufferedImage deathAnimationTwo;
-    private BufferedImage deathAnimationThree;
+    private final BufferedImage deathAnimationOne;
+    private final BufferedImage deathAnimationTwo;
+    private final BufferedImage deathAnimationThree;
 
     public DeadEnemy(double deathX, double deathY, int size, int duration) {
         this.x = deathX;
@@ -44,13 +44,12 @@ public class DeadEnemy {
         int top = (int) (y + size / 2.0 - height / 2.0);
         int nullwidth = 40;
         int nullheight = 40;
-        
-        
+
+
         if (duration >= 20) {
             if (deathAnimationThree != null) {
                 graphics.drawImage(deathAnimationThree, left, top, width, height, null);
-            }
-            else {
+            } else {
             graphics.setColor(new Color(128, 128, 128));
             graphics.fillOval(left, top, nullwidth, nullheight);
             }
@@ -59,8 +58,7 @@ public class DeadEnemy {
         else if (duration >= 10) {
             if (deathAnimationTwo != null) {
                 graphics.drawImage(deathAnimationTwo, left, top, width, height, null);
-            }
-            else {
+            } else {
             graphics.setColor(new Color(128, 128, 128));
             graphics.fillOval(left + (nullwidth / 4), top + (nullheight / 4), nullwidth / 2, nullheight / 2);
             }
@@ -69,8 +67,7 @@ public class DeadEnemy {
         else if (duration >= 0) {
             if (deathAnimationOne != null) {
                 graphics.drawImage(deathAnimationOne, left, top, width, height, null);
-            }
-            else {
+            } else {
             graphics.setColor(new Color(128, 128, 128));
             graphics.fillOval(left + (nullwidth / 2), top + (nullheight / 2), nullwidth / 4, nullheight / 4);
             }

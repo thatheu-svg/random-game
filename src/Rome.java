@@ -19,6 +19,7 @@ import java.awt.FontMetrics;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.Buffer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -32,7 +33,7 @@ import javax.swing.*;
 // also update readme every time
 // make images for upgrade menu (Currently in progress)
 
-// Rome, haha get it? Cuz all roads lead to rome? and this is the main file? 
+// Rome, haha get it? Cuz all roads lead to rome? and this is the main file?
 // sorry.
 
 public class Rome {
@@ -86,11 +87,10 @@ public class Rome {
         private static final Color PLAYER_COLOR = new Color(128, 130, 177);  // used if the sprite fails to load
         private static final int HIT_COOLDOWN_FRAMES = 60;   // invincibility after being hit
         private static final int HEAL_COOLDOWN_FRAMES = 30;
-        private int speedDuringSuper = stats.moveAmount * 2;
+        private int speedDuringSuper = stats.moveAmount;
         private static final int SUPER_CHARGED_START = 0;
         private int superCharged = SUPER_CHARGED_START;
         private static final int SUPER_MIN_TO_START = 200;    // charge needed before the super can start
-        private static final int SUPER_CHARGE_PER_HIT = 100;  // meter gained per hit
         private static final int HIT_GAIN_COOLDOWN = 20; // 60 frames or one second
         private int hitGainCooldown = HIT_GAIN_COOLDOWN;
         private int hits = 0;
@@ -108,7 +108,6 @@ public class Rome {
 
 
         // Puddles
-        private static final int FRAMES_PER_HIT = 30;        // frames between damage pulses
         private static final int MAX_DELAY_FRAMES = 60;
         private static final int MIN_DELAY_FRAMES = 10;
         private static final double SUPER_PUDDLE_DAMAGE_MULTI = 0.5;
@@ -120,15 +119,15 @@ public class Rome {
 
         // Enemy
         private static final int MAX_ENEMIES = 30;
-        private static final int START_SPAWN_GAP = 300;      // 5 seconds between spawns at the start
+        private static final int START_SPAWN_GAP = 180;      // 3 seconds between spawns at the start
         private static final int FASTEST_SPAWN_GAP = FRAMES_PER_SECOND;  // 1 second at max difficulty
         private static final int FRAMES_TO_MAX_DIFFICULTY = 36000;       // 10 minutes
-        private double basicEnemySpeed = 3;
+        private static final double BASIC_ENEMY_SPEED = 3;
         private static final double MAX_BASIC_ENEMY_SPEED = 7;
         private static final int KILL_COUNT_START = 0;
-        private int basicEnemyHp = 100;
-        private int basicEnemySize = 50;
-        private int basicEnemyDamage = 25;
+        private static final int BASIC_ENEMY_HP = 100;
+        private static final int BASIC_ENEMY_SIZE = 50;
+        private static final int BASIC_ENEMY_DAMAGE = 25;
         private static final Color BASIC_ENEMY_COLOR = (Color.WHITE);
         private static final Color BASIC_ENEMY_OUTLINE_COLOR = (Color.GRAY);
 
@@ -146,14 +145,16 @@ public class Rome {
         private final List<Bullet> bullets = new ArrayList<>();
         private final List<Orb> orbs = new ArrayList<>();
         private final List<Upgrade> allUpgrades = new ArrayList<>();
-        private final Set<Integer> pressedKeys = new HashSet<>(); 
+        private final Set<Integer> pressedKeys = new HashSet<>();
         private final List<Tutorial> tutorialScreens = new ArrayList<>();
         private final Random random = new Random();
 
         // Images (null if the file couldn't be loaded)
-        private final BufferedImage playerSprite = loadSprite("images/possibleplayer.png");
+        private static final BufferedImage berrySprite = loadSprite("images/possibleplayer.png");
+        private static final BufferedImage nextSprite = loadSprite("images/next.png");
+        private static final BufferedImage nextSuperSprite = loadSprite("images/nextsuper.png");
         private final BufferedImage puddleSprite = loadSprite("images/possiblepuddle.png");
-        private final BufferedImage bulletSprite = loadSprite("images/bullet.png");
+        private static final BufferedImage bulletSprite = loadSprite("images/bullet.png");
 
 
         // The upgrade menu (draws its own cards and finds which one is clicked)
@@ -182,6 +183,10 @@ public class Rome {
         private int xpToUpgrade = BASE_XP_TO_UPGRADE + (int) moreXpToNextUpgrade;
         private int startingXpToUpgrade = xpToUpgrade;
 
+        // Tutorial
+        private static Rectangle selectBerry = new Rectangle(PANEL_WIDTH / 4, PANEL_HEIGHT / 4, 300, 400);
+        private static Rectangle selectNext = new Rectangle(PANEL_WIDTH * 3 / 4 - 300, PANEL_HEIGHT / 4, 300, 400);
+
         // SETUP
 
         GamePanel() {
@@ -198,6 +203,7 @@ public class Rome {
             tutorialScreens.add(GamePanel::drawTutorialTwo);
             tutorialScreens.add(GamePanel::drawTutorialThree);
             tutorialScreens.add(GamePanel::drawTutorialFour);
+            tutorialScreens.add(GamePanel::drawTutorialFive);
 
             // Left click places a puddle
             addMouseListener(new MouseAdapter() {
@@ -228,19 +234,29 @@ public class Rome {
                     }
                     if (state == GameState.TUTORIAL) {
                         boolean clickAnywhere = screen.contains((int) targetX, (int) targetY);
+                        boolean choseBerry = selectBerry.contains((int) targetX, (int) targetY);
+                        boolean choseNext = selectNext.contains((int) targetX, (int) targetY);
                         int stop = tutorialScreens.size() - 1;
                         if (clickAnywhere && whichScreen < stop) {
                             whichScreen += 1;
                             repaint();
                             return;
-                        }
-                        else if (clickAnywhere && whichScreen >= stop) {
+                        } else if (choseBerry && whichScreen >= stop) {
+                            stats.current = stats.berry;
+                            stats.reset();
+                            playerHp = stats.current.PLAYER_MAX_HP();
+                            state = GameState.PLAYING;
+                            return;
+                        } else if (choseNext && whichScreen >= stop) {
+                            stats.current = stats.next;
+                            stats.reset();
+                            playerHp = stats.current.PLAYER_MAX_HP();
                             state = GameState.PLAYING;
                             return;
                         }
                     }
                     if (state != GameState.PLAYING) return;
-                    if (isUsingSuper == true) return;
+                    if (isUsingSuper && stats.current == stats.berry) return;
                     if (placeCooldown > 0) return;
                     if (distance > stats.maxRange) {
                         targetX = playerCenterX + dx * (stats.maxRange / distance);
@@ -248,12 +264,16 @@ public class Rome {
                     }
                     if (stats.current == stats.berry) {
                         Puddle puddle = new Puddle(
-                            targetX, targetY, stats.radius, stats.damage, 0, delay);
+                            targetX, targetY, stats.radius, stats.damage, 0, delay, stats);
                         puddles.add(puddle);
                         placeCooldown = stats.placeCooldownFrames;
                     }
                     if (stats.current == stats.next) {
-                        Bullet bullet = new Bullet(playerCenterX, playerCenterY, stats.radius, stats.damage, 0, Math.atan2(dy, dx));
+                        double playerXAtClick = playerCenterX;
+                        double playerYAtClick = playerCenterY;
+                        Bullet bullet = new Bullet(playerXAtClick, playerYAtClick, stats.bulletSpeed, stats.radius, stats.damage, 0, Math.atan2(dy, dx), stats, stats.bulletPierce);
+                        bullets.add(bullet);
+                        placeCooldown = stats.placeCooldownFrames;
                     }
                 }
             });
@@ -316,7 +336,7 @@ public class Rome {
                 restartGame();
             }
 
-            // P pauses, but not while the upgrade menu is open or the game is over 
+            // P pauses, but not while the upgrade menu is open or the game is over
             if (pressed && keyCode == KeyEvent.VK_P) {
                 if (state == GameState.PLAYING) {
                     state = GameState.PAUSED;
@@ -352,16 +372,21 @@ public class Rome {
 
         private void updateSuper() {
             boolean held = pressedKeys.contains(KeyEvent.VK_SPACE);
-            speedDuringSuper = stats.moveAmount * 2;
+            if (stats.current == stats.berry) {
+                speedDuringSuper = stats.moveAmount * 2;
+            }
 
             // starts when Space is held with enough charge, ends when released or empty
             if (!isUsingSuper && held && superCharged >= SUPER_MIN_TO_START) {
                 isUsingSuper = true;
                 superDistanceSincePuddle = 0;
             }
+
             if (isUsingSuper && (!held || superCharged <= 0)) {
                 isUsingSuper = false;
             }
+
+            if (stats.current != stats.berry) return;
             if (!isUsingSuper) return;
 
             Point mouse = getMousePosition();     // window coordinates, null if the cursor is outside
@@ -403,7 +428,7 @@ public class Rome {
             if (placeCooldown > 0) placeCooldown--;
             if (healCooldown < HEAL_COOLDOWN_FRAMES) healCooldown++;
             if (hitGainCooldown > 0) hitGainCooldown--;
-            if (isUsingSuper) {
+            if (isUsingSuper && stats.current == stats.berry) {
             theta = (theta + INCREASE_IN_THETA) % 360;
             } else {
                 theta = 0;
@@ -417,13 +442,16 @@ public class Rome {
             double startCy = playerY + PLAYER_SIZE / 2.0;
             updateMovement();
             updateSuper();
+            for (Bullet bullet : bullets) {
+                bullet.moveAway();
+            }
             aura.updateTimers(stats.auraCooldownFrames);
             aura.affectEnemies(enemies, playerX, playerY, PLAYER_SIZE, frameCount, stats.auraSlowMultiplier);
             wave.update(PANEL_WIDTH, PANEL_HEIGHT);
-            if (isUsingSuper) {
+            if (isUsingSuper && stats.current == stats.berry) {
                 layTrail(startCx, startCy, playerX + PLAYER_SIZE / 2.0, playerY + PLAYER_SIZE / 2.0);
             }
-
+            BulletSuperForm();
             // Enemies chase the player's center and hurt on contact
             double playerCenterX = playerX + PLAYER_SIZE / 2.0;
             double playerCenterY = playerY + PLAYER_SIZE / 2.0;
@@ -448,12 +476,10 @@ public class Rome {
             for (Puddle puddle : puddles) {
                 if (puddle.delay > 0) {
                     puddle.delay--;
-                    if (puddle.delay == 0) {
-                        affectEnemiesIn(puddle);  // the landing hit
-                    }
                 } else {
                     puddle.age++;
-                    if (puddle.age % FRAMES_PER_HIT == 0) {
+                    puddle.framesSinceLastHit++;
+                    if (puddle.framesSinceLastHit >= stats.framesPerHit) {
                         affectEnemiesIn(puddle);
                     }
                 }
@@ -463,6 +489,11 @@ public class Rome {
                         && playerHp < stats.playerUpgradedMaxHp) {
                     healPlayer(stats.hpHealed);
                 }
+            }
+            for (Bullet bullet : bullets) {
+                bullet.age++;
+                bullet.framesSinceLastHit++;
+                affectEnemiesHitBy(bullet);
             }
             // Remove dead enemies and expired puddles, also counts kills for now
             int enemiesBefore = enemies.size();
@@ -498,7 +529,7 @@ public class Rome {
             killCount += kills;
             checkMilestoneWave();
             for (Puddle puddle : puddles) {
-                if (stats.aftershockActive && puddle.madeBySuper() == false && puddle.isExpired()) {
+                if (stats.aftershockActive && !puddle.madeBySuper() && puddle.isExpired()) {
                     int aftershockDamage = puddle.damage;
                     int aftershockRadius = puddle.radius;
                     puddle.radius = (int) (puddle.radius * 1.5);
@@ -507,11 +538,13 @@ public class Rome {
                     puddle.radius = aftershockRadius;
                     puddle.damage = aftershockDamage;
                 }
-                
+
             }
             puddles.removeIf(Puddle::isExpired);
+            bullets.removeIf(Bullet::isExpired);
+            bullets.removeIf(Bullet::isPierceCapped);
             deadEnemies.removeIf(DeadEnemy::durationExpired);
-            repaint(); 
+            repaint();
         }
 
         // Called often by the timer; runs as many game steps as real time requires
@@ -554,7 +587,7 @@ public class Rome {
                 dy *= Math.sqrt(0.5);
             }
 
-            if (isUsingSuper) {
+            if (isUsingSuper && stats.current == stats.berry) {
             dx *= WASD_DURING_SUPER;
             dy *= WASD_DURING_SUPER;
             }
@@ -572,7 +605,7 @@ public class Rome {
 
         // Lowers the player's HP and starts the invincibility window
         private void damagePlayer(int amount) {
-            playerHp = playerHp - amount;
+            playerHp = playerHp - (int) (amount * stats.damageReduction);
             hitCooldown = 0;
             if (playerHp <= 0 && stats.secondWindActive && !secondWindProcced) {
                 playerHp = stats.playerMaxHp / 2;
@@ -658,6 +691,7 @@ public class Rome {
             buildUpgrades();
             enemies.clear();
             puddles.clear();
+            bullets.clear();
             deadEnemies.clear();
             orbs.clear();
             // keep adding stuff that needs to be reset when you die
@@ -670,10 +704,26 @@ public class Rome {
             for (Enemy enemy : enemies) {
                 if (enemy.isInPuddle(puddle.x, puddle.y, puddle.radius)) {
                     enemy.takeDamage(puddle.damage);
+                    puddle.framesSinceLastHit = 0;
                     enemy.setPuddleSpeedMultiplier(stats.puddleSlowMultiplier);
                     hits = hits + 1;
                     if (hitGainCooldown <= 0) {
-                        superCharged = Math.min(stats.superChargeNeeded, superCharged + SUPER_CHARGE_PER_HIT);
+                        superCharged = Math.min(stats.superChargeMax, superCharged + stats.superChargedPerHit);
+                        hitGainCooldown = HIT_GAIN_COOLDOWN;
+                    }
+                }
+            }
+        }
+
+        private void affectEnemiesHitBy(Bullet bullet) {
+            for (Enemy enemy : enemies) {
+                if (bullet.isPierceCapped()) break;
+                if (enemy.hitByBullet(bullet.x, bullet.y, bullet.radius * 2) && bullet.canHit(enemy)) {
+                    enemy.takeDamage(bullet.damage);
+                    bullet.lastHitAge.put(enemy, bullet.age);
+                    hits = hits + 1;
+                    if (hitGainCooldown <= 0) {
+                        superCharged = Math.min(stats.superChargeMax, superCharged + stats.superChargedPerHit);
                         hitGainCooldown = HIT_GAIN_COOLDOWN;
                     }
                 }
@@ -681,6 +731,7 @@ public class Rome {
         }
 
         // Drops puddles along the path from the old position to the new one, one radius apart
+        // This is Berry's super
         private void layTrail(double oldCx, double oldCy, double newCx, double newCy) {
             double traveled = Math.hypot(newCx - oldCx, newCy - oldCy);
             if (traveled == 0) return;
@@ -696,9 +747,39 @@ public class Rome {
                 Puddle trailPuddle = new Puddle(px, py,
                     (int) (stats.radius * SUPER_PUDDLE_RADIUS_MULTI),
                     (int) (stats.damage * SUPER_PUDDLE_DAMAGE_MULTI),
-                    0, 1);                      // delay 1 so the landing hit fires
+                    0, 1, stats);                      // delay 1 so the landing hit fires
                 trailPuddle.madeBySuper = true;  // mark this puddle as coming from the super
                 puddles.add(trailPuddle);
+            }
+        }
+
+        private void BulletSuperForm() {
+        // this is what happens when Next supers.
+        // All these if statements are here to make sure the increase only happens once per super.
+            if (isUsingSuper && stats.current == stats.next) {
+                if (stats.moveAmount == (stats.current.MOVE_AMOUNT() + (stats.moveFastersBought * 2))) {
+                    stats.moveAmount *= 1.5;
+                }
+                if (stats.bulletPierce == 5) {
+                    stats.bulletPierce = 100 * MAX_ENEMIES;
+                }
+                if (stats.radius == (stats.current.RADIUS_FIRST() + (stats.biggerPuddlesBought * 10))) {
+                    stats.radius *= 3;
+                }
+                if (stats.bulletSpeed == 12) {
+                    stats.bulletSpeed *= 0.5;
+                }
+                if (stats.damageReduction == 1) {
+                    stats.damageReduction = 0.7;
+                }
+                superCharged = Math.max(superCharged - stats.chargeDrainedPerFrame, 0);
+            }
+            if (!isUsingSuper && stats.current == stats.next) {
+                stats.moveAmount = stats.current.MOVE_AMOUNT() + (stats.moveFastersBought * 2);
+                stats.bulletPierce = stats.STARTING_BULLET_PIERCE;
+                stats.radius = stats.current.RADIUS_FIRST() + (stats.biggerPuddlesBought * 10);
+                stats.bulletSpeed = stats.STARTING_BULLET_SPEED;
+                stats.damageReduction = stats.STARTING_DAMAGE_REDUCTION;
             }
         }
 
@@ -720,7 +801,7 @@ public class Rome {
             int groupSize = 1 + random.nextInt(1 + (int) (difficulty * 3));
 
             // base speed rises with difficulty, plus a little randomness per enemy
-            double baseSpeed = basicEnemySpeed + difficulty * (MAX_BASIC_ENEMY_SPEED - basicEnemySpeed);
+            double baseSpeed = BASIC_ENEMY_SPEED + difficulty * (MAX_BASIC_ENEMY_SPEED - BASIC_ENEMY_SPEED);
 
             // a group clusters near one random spot on the edge
             double[] spot = randomEdgePoint();
@@ -732,24 +813,24 @@ public class Rome {
                 Enemy enemy;
                 Boss miniboss;
                 if (roll < difficulty * 0.3) {
-                    enemy = new TankEnemy(x, y, speed, (int) (basicEnemyHp * scaling), (int) (basicEnemyDamage * Math.max(scaling / 1.2, 1)));
+                    enemy = new TankEnemy(x, y, speed, (int) (BASIC_ENEMY_HP * scaling), (int) (BASIC_ENEMY_DAMAGE * Math.max(scaling / 1.2, 1)));
                 } else if (roll < difficulty * 0.3 + 0.2) {
-                    enemy = new FastEnemy(x, y, speed, (int) (basicEnemyHp * Math.max(scaling / 1.2, 1)), (int) (basicEnemyDamage * Math.max(scaling, 1)));
+                    enemy = new FastEnemy(x, y, speed, (int) (BASIC_ENEMY_HP * Math.max(scaling / 1.2, 1)), (int) (BASIC_ENEMY_DAMAGE * Math.max(scaling, 1)));
                 } else {
-                    enemy = new Enemy(x, y, speed, (int) (basicEnemyHp * Math.max(scaling / 1.2, 1)),
-                            basicEnemySize, (int) (basicEnemyDamage * scaling), BASIC_ENEMY_COLOR, BASIC_ENEMY_OUTLINE_COLOR);
+                    enemy = new Enemy(x, y, speed, (int) (BASIC_ENEMY_HP * Math.max(scaling / 1.2, 1)),
+                            BASIC_ENEMY_SIZE, (int) (BASIC_ENEMY_DAMAGE * scaling), BASIC_ENEMY_COLOR, BASIC_ENEMY_OUTLINE_COLOR);
                 }
                 enemies.add(enemy);
                 if (killCount >= FIRST_MINI_SPAWN && minibossesAlive < minibossLimit) {
                     minibossesAlive++;
-                    miniboss =  new Boss(x, y, speed, (int) (basicEnemyHp * Math.max(scaling, 1)), (int) (basicEnemyDamage * Math.max(scaling * 1.1, 1)));
+                    miniboss =  new Boss(x, y, speed, (int) (BASIC_ENEMY_HP * Math.max(scaling, 1)), (int) (BASIC_ENEMY_DAMAGE * Math.max(scaling * 1.1, 1)));
                     enemies.add(miniboss);
                 }
             }
         }
 
         private void minibossLimitChanger() {
-            if (isFirstKill == false && (frameCount - firstKillTime) % (FRAMES_TO_MAX_DIFFICULTY / 3.0) == 0 && minibossLimit < 4) {
+            if (!isFirstKill && (frameCount - firstKillTime) % (FRAMES_TO_MAX_DIFFICULTY / 3.0) == 0 && minibossLimit < 4) {
                 minibossLimit++;
             }
         }
@@ -785,6 +866,7 @@ public class Rome {
             g2.scale(scale, scale);
             if (state == GameState.PLAYING) {
                 drawPuddles(g);
+                drawBullets(g);
 
                 aura.draw(g, playerX, playerY, PLAYER_SIZE);
                 drawOrb(g);
@@ -808,9 +890,9 @@ public class Rome {
                 case PAUSED -> drawGamePaused(g);
                 case UPGRADE_MENU -> menu.draw(g, PANEL_WIDTH, PANEL_HEIGHT);
                 case GAME_OVER -> drawGameOver(g);
-                case PLAYING -> {}
-                case GAME_MENU -> {drawGameMenu(g);}
-                case TUTORIAL -> {tutorialScreens.get(whichScreen).draw(g, PANEL_WIDTH, PANEL_HEIGHT);}
+                case PLAYING -> { } // gameplay was already drawn above
+                case GAME_MENU -> drawGameMenu(g);
+                case TUTORIAL -> tutorialScreens.get(whichScreen).draw(g, PANEL_WIDTH, PANEL_HEIGHT);
             }
         }
 
@@ -828,11 +910,18 @@ public class Rome {
         }
 
         private void drawPlayer(Graphics g) {
-            if (playerSprite != null) {
+            String test = stats.current.name();
+            BufferedImage playerSprite = loadSprite("images/" + stats.current.name() + ".png");
+            if (berrySprite != null) {
                 Graphics2D g2 = (Graphics2D) g;
                 AffineTransform notSpinning = g2.getTransform();
                 g2.rotate(Math.toRadians(theta), playerX + PLAYER_SIZE / 2.0, playerY + PLAYER_SIZE / 2.0);
-                g.drawImage(playerSprite, (int) playerX, (int) playerY, PLAYER_SIZE, PLAYER_SIZE, null);
+                if (!isUsingSuper || stats.current.name() == test) {
+                    g.drawImage(playerSprite, (int) playerX, (int) playerY, PLAYER_SIZE, PLAYER_SIZE, null);
+                }
+                else if (stats.current == stats.next && isUsingSuper) {
+                    g.drawImage(nextSuperSprite, (int) playerX, (int) playerY, PLAYER_SIZE, PLAYER_SIZE, null);
+                }
                 g2.setTransform(notSpinning);
             } else {
                 g.setColor(PLAYER_COLOR);
@@ -878,14 +967,14 @@ public class Rome {
 
         private void drawXpBar(Graphics g) {
             g.setColor(Color.GRAY);
-            g.fillRect((int) (PANEL_WIDTH / 2.0 - 250), (int) (PANEL_HEIGHT - 104), 500, 44);
+            g.fillRect((int) (PANEL_WIDTH / 2.0 - 250), PANEL_HEIGHT - 104, 500, 44);
 
             g.setColor(Color.WHITE);
-            g.fillRect((int) (PANEL_WIDTH / 2.0 - 246), (int) (PANEL_HEIGHT - 99), 490, 33);
+            g.fillRect((int) (PANEL_WIDTH / 2.0 - 246), PANEL_HEIGHT - 99, 490, 33);
 
             double fraction = 1.0 - Math.max(xpToUpgrade, 0) / (double) startingXpToUpgrade;
             g.setColor(Color.YELLOW);
-            g.fillRect((int) (PANEL_WIDTH / 2.0 - 246), (int) (PANEL_HEIGHT - 99), (int) (490 * fraction), 33);
+            g.fillRect((int) (PANEL_WIDTH / 2.0 - 246), PANEL_HEIGHT - 99, (int) (490 * fraction), 33);
         }
 
         private void drawHits(Graphics g) {
@@ -898,7 +987,7 @@ public class Rome {
         Graphics2D g2 = (Graphics2D) g;
         int pad = 6;
         int size = PLAYER_SIZE + pad * 2;
-        int sweep = (int) (360.0 * superCharged / stats.superChargeNeeded);
+        int sweep = (int) (360.0 * superCharged / stats.superChargeMax);
 
         g2.setColor(Color.YELLOW);
         g2.setStroke(new BasicStroke(4));
@@ -924,6 +1013,11 @@ public class Rome {
             g.drawString("Play", PANEL_WIDTH / 2 - 40, (int) (PANEL_HEIGHT * 0.75));
         }
 
+        private void drawMyRect(Graphics g, Rectangle rect) {
+            g.setColor(Color.WHITE);
+            g.fillRect(rect.x, rect.y, rect.width, rect.height); 
+        }
+
         private void drawGamePaused(Graphics g) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 48));
@@ -936,33 +1030,45 @@ public class Rome {
             g.drawString("It's genuinely so over...", PANEL_WIDTH / 2 - 200, PANEL_HEIGHT / 2);
         }
 
-        static void drawTutorialOne(Graphics g, int PANEL_WIDTH, int PANEL_HEIGHT) {
+        static void drawTutorialOne(Graphics g, int panelWidth, int panelHeight) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 24));
             FontMetrics metrics = g.getFontMetrics();
             int offsetX = metrics.stringWidth("Hey, this is Berry Blast, a roguelike that hopefully is a unique twist on the status quo for the genre.");
-            g.drawString("Hey, this is Berry Blast, a roguelike that hopefully is a unique twist on the status quo for the genre.", (PANEL_WIDTH - offsetX)/2, PANEL_HEIGHT/2);
+            g.drawString("Hey, this is Berry Blast, a roguelike that hopefully is a unique twist on the status quo for the genre.", (panelWidth - offsetX)/2, panelHeight/2);
         }
-        static void drawTutorialTwo(Graphics g, int PANEL_WIDTH, int PANEL_HEIGHT) {
+        static void drawTutorialTwo(Graphics g, int panelWidth, int panelHeight) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 24));
             FontMetrics metrics = g.getFontMetrics();
-            int offsetX = metrics.stringWidth("Long story short, WASD to move, space to dash towards your cursor when that yellow circle around you is charged, and click to place puddles.");
-            g.drawString("Long story short, WASD to move, space to dash towards your cursor when that yellow circle around you is charged, and click to place puddles.", (PANEL_WIDTH - offsetX)/2, PANEL_HEIGHT/2);
+            int offsetX = metrics.stringWidth("Long story short, WASD to move, space to dash towards your cursor when that yellow circle around you is charged, and click to place puddles/bullets.");
+            g.drawString("Long story short, WASD to move, space to dash towards your cursor when that yellow circle around you is charged, and click to place puddles.", (panelWidth - offsetX)/2, panelHeight/2);
         }
-        static void drawTutorialThree(Graphics g, int PANEL_WIDTH, int PANEL_HEIGHT) {
+        static void drawTutorialThree(Graphics g, int panelWidth, int panelHeight) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 24));
             FontMetrics metrics = g.getFontMetrics();
             int offsetX = metrics.stringWidth("XP drops from killing enemies. When you have enough, you can upgrade by clicking Enter and choosing an option. P to pause and R to restart if you die.");
-            g.drawString("XP drops from killing enemies. When you have enough, you can upgrade by clicking Enter and choosing an option. P to pause and R to restart if you die.", (PANEL_WIDTH - offsetX)/2, PANEL_HEIGHT/2);
+            g.drawString("XP drops from killing enemies. When you have enough, you can upgrade by clicking Enter and choosing an option. P to pause and R to restart if you die.", (panelWidth - offsetX)/2, panelHeight/2);
         }
-        static void drawTutorialFour(Graphics g, int PANEL_WIDTH, int PANEL_HEIGHT) {
+        static void drawTutorialFour(Graphics g, int panelWidth, int panelHeight) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 24));
             FontMetrics metrics = g.getFontMetrics();
-            int offsetX = metrics.stringWidth("Those are the basics, but how you'll actually play is up to you. Good luck and have fun!");
-            g.drawString("Those are the basics, but how you'll actually play is up to you. Good luck and have fun!", (PANEL_WIDTH - offsetX)/2, PANEL_HEIGHT/2);
+            int offsetX = metrics.stringWidth("You can choose between 2 characters available on the next screen. Those are the basics, but how you'll actually play is up to you. Good luck and have fun!");
+            g.drawString("You can choose between 2 characters available on the next screen. Those are the basics, but how you'll actually play is up to you. Good luck and have fun!", (panelWidth - offsetX)/2, panelHeight/2);
+        }
+        static void drawTutorialFive(Graphics g, int panelWidth, int panelHeight) {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 24));
+            FontMetrics metrics = g.getFontMetrics();
+            int offsetX = metrics.stringWidth("Now, choose which character you want. The basic idea is that Berry is better for splash and Next for damage.");
+            g.drawString("Now, choose which character you want. The basic idea is that Berry is better for splash and Next for damage.", (panelWidth - offsetX)/2, panelHeight*3/4);
+            g.setColor(Color.GRAY);
+            g.fillRect(selectBerry.x, selectBerry.y, selectBerry.width, selectBerry.height);
+            g.drawImage(berrySprite, selectBerry.x, selectBerry.y + (selectBerry.height / 8), selectBerry.width, selectBerry.height* 3 / 4, null);
+            g.fillRect(selectNext.x, selectNext.y, selectBerry.width, selectBerry.height);
+            g.drawImage(nextSprite, selectNext.x, selectNext.y + (selectNext.height / 8), selectBerry.width, selectBerry.height * 3 / 4, null);
         }
     }
 }

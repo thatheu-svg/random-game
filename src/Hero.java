@@ -1,1 +1,1 @@
-public record Hero(String name, int PLAYER_MAX_HP, int MOVE_AMOUNT, int DAMAGE_FIRST, int RADIUS_FIRST, int DURATION) { }
+public record Hero(String name, int PLAYER_MAX_HP, int MOVE_AMOUNT, int DAMAGE_FIRST, int RADIUS_FIRST, int DURATION, int FRAMES_PER_HIT, int SUPER_CHARGED_PER_HIT, int SUPER_DRAINED_PER_FRAME) { }

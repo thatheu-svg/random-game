@@ -4,7 +4,6 @@ import java.awt.image.BufferedImage;
 
 // A damaging puddle on the ground. Placed by clicking, or dropped as a trail during the super.
 public class Puddle {
-    static final int MAX_AGE = 300;   // puddle lifetime in frames
 
     double x;
     double y;
@@ -13,18 +12,22 @@ public class Puddle {
     int age;
     int delay;
     boolean madeBySuper = false;
+    Stats stats;
+    int framesSinceLastHit;
 
-    Puddle(double x, double y, int radius, int damage, int age, int delay) {
+    Puddle(double x, double y, int radius, int damage, int age, int delay, Stats stats) {
         this.x = x;
         this.y = y;
         this.radius = radius;
         this.damage = damage;
         this.age = age;
         this.delay = delay;
+        this.stats = stats;
+        framesSinceLastHit = stats.framesPerHit;
     }
 
     public boolean isExpired() {
-        return age >= MAX_AGE;
+        return age >= stats.maxAge;
     }
 
     public boolean isTouchingPlayer(double playerCenterX, double playerCenterY, double playerSize) {

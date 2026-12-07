@@ -134,11 +134,17 @@ public class Enemy {
         return hp <= 0;
     }
 
-    public boolean isInPuddle(double puddleX, double puddleY, double radius) {
+    public boolean isInPuddle(double puddleX, double puddleY, double puddleradius) {
         // adds to x and y to get to the center of enemy
         double dx = (x + size / 2.0) - puddleX;
         double dy = (y + size / 2.0) - puddleY;
-        return Math.hypot(dx, dy) <= radius;
+        return Math.hypot(dx, dy) <= puddleradius;
+    }
+
+    public boolean hitByBullet(double bulletX, double bulletY, double bulletradius) {
+        double dx = (x + size / 2.0) - bulletX;
+        double dy = (y + size / 2.0) - bulletY;
+        return Math.hypot(dx, dy) <= bulletradius;
     }
 
     public boolean isTouchingPlayer(double playerX, double playerY, double playerSize) {

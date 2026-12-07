@@ -56,6 +56,7 @@ public final class Upgrades {
         @Override
         public void apply() {
             stats.radius += 10;
+            stats.biggerPuddlesBought++;
             bought++;
         }
 
@@ -90,6 +91,7 @@ public final class Upgrades {
         @Override
         public void apply() {
             stats.moveAmount += 2;
+            stats.moveFastersBought++;
             bought++;
         }
 
@@ -199,7 +201,7 @@ public final class Upgrades {
 
         @Override
         public void apply() {
-            stats.superChargeNeeded *= 1.1;
+            stats.superChargeMax *= 1.1;
         }
 
         public BufferedImage getImage() {
@@ -237,7 +239,7 @@ public final class Upgrades {
         public Aftershock(Stats stats) {
             this.stats = stats;
         }
-        @Override 
+        @Override
         public String getName() {
             return "Aftershock";
         }
@@ -247,7 +249,7 @@ public final class Upgrades {
             return "Puddles explode when they expire, dealing half damage in a wider area.";
         }
 
-        @Override 
+        @Override
         public void apply() {
             stats.aftershockActive = true;
             bought++;
@@ -277,7 +279,7 @@ public final class Upgrades {
             return "Enemies that hit you take damage equal to your puddle damage.";
         }
 
-        @Override 
+        @Override
         public void apply() {
             stats.thornsActive = true;
             bought++;
@@ -306,7 +308,7 @@ public final class Upgrades {
             return "Once per run, survive a lethal hit at half HP and become immune for 5 seconds.";
         }
 
-        @Override 
+        @Override
         public void apply() {
             stats.secondWindActive = true;
             bought++;
